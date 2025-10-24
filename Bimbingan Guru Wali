@@ -1,0 +1,321 @@
+# Dashboard Bimbingan — File dan Instruksi
+
+Berisi 4 file utama untuk dashboard guru wali (login sederhana + data dari Google Sheets):
+
+---
+
+## 1) login.html
+
+```html
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login Guru Wali — Bimbingan</title>
+  <style>
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:#f1f5f9;margin:0;display:flex;align-items:center;justify-content:center;height:100vh}
+    .card{background:#fff;padding:28px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.08);width:360px}
+    h1{margin:0 0 10px;font-size:18px}
+    input{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef4;margin-bottom:12px}
+    button{width:100%;padding:10px;border-radius:8px;border:0;background:#0ea5a4;color:#fff;font-weight:600}
+    .note{font-size:13px;color:#475569;margin-top:10px;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Login Guru Wali</h1>
+    <p>Masukkan password untuk mengakses dashboard guru wali.</p>
+    <input id="pwd" type="password" placeholder="Password" />
+    <button id="btnLogin">Masuk</button>
+    <p class="note">(Demo: password default adalah <strong>wali123</strong>. Ganti di script setelah deploy.)</p>
+  </div>
+
+  <script>
+    document.getElementById('btnLogin').addEventListener('click', ()=>{
+      const pwd = document.getElementById('pwd').value;
+      // Jangan simpan password asli di kode produksi. Ini demo sederhana.
+      if(pwd === 'wali123'){
+        localStorage.setItem('bimbingan_logged_in','true');
+        // alihkan ke dashboard
+        window.location.href = 'dashboard.html';
+      } else {
+        alert('Password salah.');
+      }
+    });
+
+    // Jika sudah login, langsung ke dashboard
+    window.addEventListener('load', ()=>{
+      if(localStorage.getItem('bimbingan_logged_in') === 'true'){
+        window.location.href = 'dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+---
+
+## 2) dashboard.html
+
+```html
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Guru Wali — Bimbingan</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Inline minimal CSS agar langsung bisa dijalankan; kamu bisa ekstrak ke styles.css */
+    :root{--bg:#f8fafc;--card:#fff;--muted:#64748b;--accent:#0ea5a4}
+    body{font-family:Inter,system-ui,Roboto,Arial;background:var(--bg);margin:0;color:#0f172a}
+    .wrap{max-width:1100px;margin:28px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:8px;background:#1f2937;color:white;display:grid;place-items:center;font-weight:700}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+    .metric{padding:14px;border-radius:10px}
+    .left{width:240px;float:left}
+    main{display:flex;gap:18px;margin-top:18px}
+    aside{width:260px}
+    .table{margin-top:12px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid #eef2f7}
+    button{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff}
+
+    @media (max-width:980px){
+      .grid{grid-template-columns:repeat(2,1fr)}
+      main{flex-direction:column}
+      aside{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">BG</div>
+        <div>
+          <h1 style="margin:0">Dashboard Guru Wali</h1>
+          <div style="color:var(--muted);font-size:13px">Kelas: X-ATP-2024</div>
+        </div>
+      </div>
+      <div>
+        <button id="btnLogout">Logout</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="grid" id="metrics">
+        <!-- Metrics akan diisi oleh script.js -->
+      </div>
+
+      <main>
+        <div style="flex:1">
+          <h3 style="margin:0 0 8px">Daftar Siswa</h3>
+          <div class="card table" id="table-wrap">
+            <table id="tbl">
+              <thead>
+                <tr><th>Nama</th><th>Kelas</th><th>Keluhan</th><th>Bimbingan</th><th>Refleksi & Evaluasi</th><th>Tindak Lanjut</th></tr>
+              </thead>
+              <tbody>
+                <!-- Baris akan diisi secara dinamis -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card">
+            <h4 style="margin-top:0">Aksi Cepat</h4>
+            <button id="btnRefresh">Refresh Data</button>
+            <div style="margin-top:12px">
+              <h5 style="margin:8px 0">Tambah Manual</h5>
+              <form id="addForm">
+                <input name="nama" placeholder="Nama" required />
+                <input name="kelas" placeholder="Kelas" />
+                <input name="keluhan" placeholder="Keluhan" />
+                <input name="bimbingan" placeholder="Bimbingan" />
+                <input name="refleksi" placeholder="Refleksi & Evaluasi" />
+                <input name="tindak" placeholder="Tindak Lanjut" />
+                <textarea name="catatan" placeholder="Catatan Guru Wali"></textarea>
+                <button type="submit" style="margin-top:8px">Simpan (lokal)</button>
+              </form>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <footer style="text-align:center;color:var(--muted);margin-top:16px">&copy; 2025 — Bimbingan Wali Kelas</footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+```
+
+---
+
+## 3) script.js
+
+```javascript
+// script.js
+// Logika: autentikasi sederhana, ambil data dari Google Sheets JSON endpoint (Apps Script), render metrics & table
+
+const CONFIG = {
+  SHEET_ENDPOINT: 'REPLACE_WITH_YOUR_APPS_SCRIPT_URL', // Ganti dengan URL yang kamu dapat dari Apps Script (lihat instruksi di bawah)
+  CLASS_FILTER: 'X-ATP-2024' // Filter agar hanya menampilkan kelas tertentu
+};
+
+// Pastikan hanya user yang login bisa mengakses
+if(!localStorage.getItem('bimbingan_logged_in')){
+  window.location.href = 'login.html';
+}
+
+// Logout
+document.getElementById('btnLogout').addEventListener('click', ()=>{
+  localStorage.removeItem('bimbingan_logged_in');
+  window.location.href = 'login.html';
+});
+
+async function fetchData(){
+  try{
+    const res = await fetch(CONFIG.SHEET_ENDPOINT);
+    const data = await res.json();
+    // data diharapkan array of objects sesuai header sheet
+    return data.filter(r => !CONFIG.CLASS_FILTER || (r.kelas && r.kelas.trim() === CONFIG.CLASS_FILTER));
+  }catch(e){
+    console.error('Gagal mengambil data:', e);
+    return [];
+  }
+}
+
+function renderMetrics(rows){
+  const total = rows.length;
+  const keluhanBaru = rows.filter(r=> r.keluhan && r.keluhan.trim().length>0).length;
+  const bimbinganDone = rows.filter(r=> r.bimbingan && /selesai|sudah|done/i.test(r.bimbingan)).length;
+  const tindak = rows.filter(r=> r['tindak lanjut'] && r['tindak lanjut'].trim().length>0).length;
+
+  const metrics = [
+    {title:'Total Siswa', value: total},
+    {title:'Keluhan', value: keluhanBaru},
+    {title:'Bimbingan Selesai', value: bimbinganDone},
+    {title:'Tindak Lanjut', value: tindak}
+  ];
+
+  const el = document.getElementById('metrics');
+  el.innerHTML = '';
+  metrics.forEach(m=>{
+    const d = document.createElement('div');
+    d.className = 'card metric';
+    d.innerHTML = `<div style="font-size:13px;color:#64748b">${m.title}</div><div style="font-size:20px;font-weight:700;margin-top:6px">${m.value}</div>`;
+    el.appendChild(d);
+  });
+}
+
+function renderTable(rows){
+  const tbody = document.querySelector('#tbl tbody');
+  tbody.innerHTML = '';
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(r.nama||'—')}</td>
+      <td>${escapeHtml(r.kelas||'—')}</td>
+      <td>${escapeHtml(r.keluhan||'—')}</td>
+      <td>${escapeHtml(r.bimbingan||'—')}</td>
+      <td>${escapeHtml(r['refleksi dan evaluasi']||'—')}</td>
+      <td>${escapeHtml(r['tindak lanjut']||'—')}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function escapeHtml(text){
+  const div = document.createElement('div');
+  div.appendChild(document.createTextNode(text));
+  return div.innerHTML;
+}
+
+// Ambil & render
+async function loadAndRender(){
+  const rows = await fetchData();
+  renderMetrics(rows);
+  renderTable(rows);
+}
+
+// Tombol refresh
+document.getElementById('btnRefresh').addEventListener('click', ()=> loadAndRender());
+
+// Form tambah manual (disimpan lokal sebagai demo)
+document.getElementById('addForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const obj = {};
+  fd.forEach((v,k)=> obj[k]=v);
+  // simpan di localStorage
+  const key = 'bimbingan_local_adds';
+  const prev = JSON.parse(localStorage.getItem(key) || '[]');
+  prev.push(obj);
+  localStorage.setItem(key, JSON.stringify(prev));
+  alert('Data disimpan secara lokal (demo). Gunakan Apps Script untuk menulis ke Sheet jika ingin otomatis.');
+  e.target.reset();
+});
+
+// Load saat pertama
+loadAndRender();
+```
+
+---
+
+## 4) Google Apps Script (Code.gs) — buat endpoint JSON untuk Google Sheets
+
+Langkah singkat:
+1. Buka Google Sheet yang berisi data. Pastikan row pertama adalah header dengan kolom: `nama, kelas, keluhan, bimbingan, refleksi dan evaluasi, tindak lanjut, catatan guru wali` (atur seperti itu, huruf kecil lebih mudah).
+2. Klik **Extensions → Apps Script**.
+3. Buat file `Code.gs` dan paste kode berikut.
+
+```javascript
+function doGet(e){
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Sheet1'); // ganti jika nama sheetmu lain
+  const vals = sh.getDataRange().getValues();
+  const headers = vals.shift().map(h=>h.toString().trim().toLowerCase());
+  const out = vals.map(r=>{
+    const obj = {};
+    r.forEach((c,i)=> obj[headers[i]] = c.toString());
+    return obj;
+  });
+
+  const callback = e.parameter.callback;
+  const json = JSON.stringify(out);
+  return ContentService.createTextOutput(callback ? `${callback}(${json})` : json).setMimeType(ContentService.MimeType.JSON);
+}
+```
+
+4. Klik **Deploy → New deployment → Web app**. Pilih **Execute as: Me**, dan **Who has access: Anyone** (atau Anyone with link). Deploy dan salin URL web app — itu yang jadi `SHEET_ENDPOINT`.
+
+> Catatan keamanan: jika set **Anyone**, data akan bisa diakses publik. Jika ingin aman, gunakan pengaturan akses terbatas dan buat mekanisme autentikasi di Apps Script (lebih rumit). Untuk lingkungan sekolah kecil, kamu bisa tetap pakai `Anyone with link` dan jaga linknya.
+
+---
+
+## Cara pakai (singkat)
+1. Salin file `login.html`, `dashboard.html`, `script.js` ke sebuah folder lokal.
+2. Edit `script.js` — ganti `REPLACE_WITH_YOUR_APPS_SCRIPT_URL` dengan URL Apps Script dari langkah deploy.
+3. Upload semua file ke GitHub repo dan aktifkan GitHub Pages, atau cukup buka `login.html` di browser (untuk uji lokal) — pastikan Apps Script endpoint dapat diakses dari browser (CORS tidak menjadi masalah karena Apps Script mengembalikan JSON text).
+4. Ganti password default `wali123` di `login.html` jika perlu.
+
+---
+
+## Catatan & Rekomendasi
+- Untuk produksi, jangan gunakan password statis di client-side karena mudah bocor. Pilih OAuth Google Sign-In atau server-side auth.
+- Jika kamu ingin menulis dari dashboard ke Google Sheet (mis. tambah siswa melalui form), aku bisa tambahkan fungsi Apps Script POST endpoint dan contoh panggilan `fetch` dari `script.js`.
+- Perlu bantuan deploy ke GitHub Pages atau setting header Apps Script? Aku bisa bantu langkah-per-langkah.
+
+
+---
+
+Jika kamu mau, aku akan *export* file-file itu jadi ZIP atau memecahnya jadi dokumen terpisah di canvas. Mau aku lanjutkan buatkan ZIP langsung sekarang?
